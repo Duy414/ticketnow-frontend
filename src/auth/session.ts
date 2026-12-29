@@ -14,10 +14,15 @@ export type Profile = {
 export type Session =
   | { status: 'loading' }
   | { status: 'guest' }
-  /** profile là null khi chưa tải xong hoặc tải lỗi. */
-  | { status: 'user'; userId: number; role: Role; profile: Profile | null }
+  /**
+   * profile là null khi chưa tải xong hoặc tải lỗi.
+   * switched: vừa bị chuyển sang tài khoản này vì tab khác đã đăng nhập, cần báo cho người dùng.
+   */
+  | { status: 'user'; userId: number; role: Role; profile: Profile | null; switched: boolean }
   /** Chưa biết đã đăng nhập hay chưa, vì lúc mở trang không gọi được backend. */
   | { status: 'error'; message: string }
+
+export const SWITCHED_MESSAGE = 'Bạn đã đăng nhập tài khoản khác ở tab khác. Vui lòng thử lại.'
 
 type TokenResponse = { accessToken: string }
 
@@ -36,6 +41,10 @@ const listeners = new Set<() => void>()
 
 export function getAccessToken() {
   return accessToken
+}
+
+export function getUserId() {
+  return session.status === 'user' ? session.userId : null
 }
 
 export function useSession(): Session {
@@ -57,8 +66,10 @@ function setSession(token: string | null, next: Session) {
 
 function startSession({ accessToken: token }: TokenResponse) {
   const { userId, role } = readClaims(token)
-  const profile = session.status === 'user' && session.userId === userId ? session.profile : null
-  setSession(token, { status: 'user', userId, role, profile })
+  const previous = session.status === 'user' ? session : null
+  const profile = previous?.userId === userId ? previous.profile : null
+  const switched = previous !== null && previous.userId !== userId
+  setSession(token, { status: 'user', userId, role, profile, switched })
   if (!profile) void loadProfile(token)
 }
 
@@ -76,6 +87,11 @@ export function setProfile(profile: Profile) {
   if (session.status === 'user' && session.userId === profile.id) {
     setSession(accessToken, { ...session, profile })
   }
+}
+
+/** Người dùng đóng thông báo đã chuyển tài khoản. */
+export function dismissSwitched() {
+  if (session.status === 'user') setSession(accessToken, { ...session, switched: false })
 }
 
 /** Nội dung JWT chỉ dùng để hiển thị. Backend mới là nơi kiểm tra quyền thật. */

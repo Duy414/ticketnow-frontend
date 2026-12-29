@@ -19,7 +19,8 @@ export function RequireRole({ roles }: { roles?: Role[] }) {
     case 'guest':
       return <Navigate to="/dang-nhap" replace state={{ from: location.pathname + location.search }} />
     case 'user':
-      return !roles || roles.includes(session.role) ? <Outlet /> : <Forbidden />
+      // key: đổi tài khoản thì dựng lại trang, để form không giữ dữ liệu của tài khoản cũ.
+      return !roles || roles.includes(session.role) ? <Outlet key={session.userId} /> : <Forbidden />
   }
 }
 

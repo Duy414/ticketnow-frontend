@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { toApiError } from '../api/http'
 import { ROLE_LABELS, type Role } from '../auth/roles'
-import { logout, useSession } from '../auth/session'
+import { dismissSwitched, logout, SWITCHED_MESSAGE, useSession } from '../auth/session'
 
 /** Menu theo vai trò. Thêm trang mới thì thêm một dòng ở đây và một route trong App.tsx. */
 const ROLE_MENU: { to: string; label: string; roles: Role[] }[] = [
@@ -21,8 +21,23 @@ export function Layout() {
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-8">
+        <SwitchedNotice />
         <Outlet />
       </main>
+    </div>
+  )
+}
+
+/** Báo khi tab khác đã đăng nhập tài khoản khác. Nằm ngoài các trang vì trang được dựng lại lúc đổi tài khoản. */
+function SwitchedNotice() {
+  const session = useSession()
+  if (session.status !== 'user' || !session.switched) return null
+  return (
+    <div role="alert" className="mb-6 flex items-start justify-between gap-4 rounded-lg bg-amber-50 p-4 text-amber-900">
+      <p>{SWITCHED_MESSAGE}</p>
+      <button type="button" onClick={dismissSwitched} className="font-medium underline">
+        Đóng
+      </button>
     </div>
   )
 }
