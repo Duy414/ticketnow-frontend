@@ -3,11 +3,19 @@
 Giao diện web của ticketnow, hệ thống đặt vé sự kiện trực tuyến có chọn ghế.
 Phần backend nằm ở repo riêng `ticketnow-backend`.
 
-Hiện tại đây là khung dự án: có một trang cho biết frontend đã gọi được ba service của backend hay chưa. Chưa có chức năng nghiệp vụ.
+Hiện có đăng ký, đăng nhập, đăng xuất và chặn trang theo vai trò.
+
+| Đường dẫn | Trang | Ai xem được |
+|---|---|---|
+| `/` | Trang chủ (tạm) | Mọi người |
+| `/dang-ky` | Đăng ký | Mọi người |
+| `/dang-nhap` | Đăng nhập | Mọi người |
+| `/he-thong` | Kiểm tra frontend đã gọi được ba service của backend chưa | Mọi người |
+| `/quan-tri` | Quản lý người dùng (đang xây dựng) | `ADMIN` |
 
 ## Công nghệ
 
-React 19, TypeScript, Vite 8, Tailwind CSS 4.
+React 19, React Router 8, TypeScript, Vite 8, Tailwind CSS 4.
 
 ## Cần cài trước
 
@@ -24,9 +32,9 @@ Node.js bản LTS, từ 22.12 trở lên. Trên Windows cài bằng `winget inst
    npm run dev
    ```
 
-3. Mở <http://localhost:5173>. Cả ba dòng đều ghi "Hoạt động" là đã chạy đúng.
+3. Mở <http://localhost:5173/he-thong>. Cả ba dòng đều ghi "Hoạt động" là đã chạy đúng.
 
-Trang web vẫn mở được khi chưa chạy backend, khi đó cả ba dòng ghi "Không kết nối được".
+Trang web vẫn mở được khi chưa chạy backend, khi đó cả ba dòng ở `/he-thong` ghi "Không kết nối được".
 Dừng bằng `Ctrl + C`.
 
 Nếu các service không chạy ở cổng 8081, 8082, 8083, sao chép `.env.example` thành `.env`, sửa địa chỉ rồi chạy lại.
@@ -43,11 +51,22 @@ Nếu các service không chạy ở cổng 8081, 8082, 8083, sao chép `.env.ex
 ```
 src/
   main.tsx         điểm khởi động
-  App.tsx          trang trạng thái các service
+  App.tsx          khai báo đường dẫn các trang
+  pages/           mỗi file là một trang
+  components/      khung trang, menu, ô nhập liệu
+  auth/            phiên đăng nhập, vai trò, chặn trang theo vai trò
+  api/client.ts    apiFetch: gọi API cần đăng nhập, tự làm mới token khi gặp 401
+  api/http.ts      gửi request và đọc lỗi của backend
   api/health.ts    gọi API kiểm tra của từng service
   index.css        nạp Tailwind CSS
 vite.config.ts     cổng 5173 và chuyển API sang đúng service
 ```
+
+## Đăng nhập
+
+- Access token chỉ nằm trong bộ nhớ. Refresh token nằm trong cookie HttpOnly do backend quản lý. Mở lại trang thì frontend gọi `/api/account/refresh` để giữ đăng nhập.
+- Khách chưa đăng nhập mở trang thì tab Network có một dòng `refresh` trả 401. Đó là bình thường.
+- Chặn trang theo vai trò: đặt trang trong `<Route element={<RequireRole roles={['ADMIN']} />}>` ở `App.tsx`. Đây chỉ là phần hiển thị, backend vẫn phải kiểm tra quyền.
 
 ## Lỗi thường gặp
 
