@@ -38,10 +38,12 @@ export function SubmitButton({ pending, children }: { pending: boolean; children
   )
 }
 
-export function FormCard({ title, children }: { title: string; children: ReactNode }) {
+type FormCardProps = { title: string; heading?: 'h1' | 'h2'; children: ReactNode }
+
+export function FormCard({ title, heading: Heading = 'h1', children }: FormCardProps) {
   return (
     <section className="mx-auto max-w-md rounded-xl bg-white p-6 shadow sm:p-8">
-      <h1 className="mb-6 text-2xl font-bold">{title}</h1>
+      <Heading className="mb-6 text-2xl font-bold">{title}</Heading>
       {children}
     </section>
   )
@@ -51,6 +53,15 @@ export function FormError({ message }: { message?: string }) {
   if (!message) return null
   return (
     <p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">
+      {message}
+    </p>
+  )
+}
+
+export function FormNotice({ message }: { message?: string }) {
+  if (!message) return null
+  return (
+    <p role="status" className="rounded-lg bg-green-50 p-3 text-green-800">
       {message}
     </p>
   )

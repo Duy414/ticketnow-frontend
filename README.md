@@ -3,15 +3,18 @@
 Giao diện web của ticketnow, hệ thống đặt vé sự kiện trực tuyến có chọn ghế.
 Phần backend nằm ở repo riêng `ticketnow-backend`.
 
-Hiện có đăng ký, đăng nhập, đăng xuất và chặn trang theo vai trò.
+Hiện có đăng ký, đăng nhập, quên mật khẩu, hồ sơ cá nhân và quản lý người dùng.
 
 | Đường dẫn | Trang | Ai xem được |
 |---|---|---|
 | `/` | Trang chủ (tạm) | Mọi người |
 | `/dang-ky` | Đăng ký | Mọi người |
 | `/dang-nhap` | Đăng nhập | Mọi người |
+| `/quen-mat-khau` | Xin link đặt lại mật khẩu | Mọi người |
+| `/dat-lai-mat-khau` | Đặt mật khẩu mới, mở từ link trong email | Mọi người |
+| `/ho-so` | Xem, sửa hồ sơ và đổi mật khẩu | Đã đăng nhập |
 | `/he-thong` | Kiểm tra frontend đã gọi được ba service của backend chưa | Mọi người |
-| `/quan-tri` | Quản lý người dùng (đang xây dựng) | `ADMIN` |
+| `/quan-tri` | Quản lý người dùng | `ADMIN` |
 
 ## Công nghệ
 
@@ -57,6 +60,8 @@ src/
   auth/            phiên đăng nhập, vai trò, chặn trang theo vai trò
   api/client.ts    apiFetch: gọi API cần đăng nhập, tự làm mới token khi gặp 401
   api/http.ts      gửi request và đọc lỗi của backend
+  api/account.ts   hồ sơ, đổi và đặt lại mật khẩu
+  api/adminUsers.ts  quản lý người dùng
   api/health.ts    gọi API kiểm tra của từng service
   index.css        nạp Tailwind CSS
 vite.config.ts     cổng 5173 và chuyển API sang đúng service
@@ -66,7 +71,8 @@ vite.config.ts     cổng 5173 và chuyển API sang đúng service
 
 - Access token chỉ nằm trong bộ nhớ. Refresh token nằm trong cookie HttpOnly do backend quản lý. Mở lại trang thì frontend gọi `/api/account/refresh` để giữ đăng nhập.
 - Khách chưa đăng nhập mở trang thì tab Network có một dòng `refresh` trả 401. Đó là bình thường.
-- Chặn trang theo vai trò: đặt trang trong `<Route element={<RequireRole roles={['ADMIN']} />}>` ở `App.tsx`. Đây chỉ là phần hiển thị, backend vẫn phải kiểm tra quyền.
+- Chặn trang theo vai trò: đặt trang trong `<Route element={<RequireRole roles={['ADMIN']} />}>` ở `App.tsx`. Bỏ `roles` thì chỉ cần đăng nhập. Đây chỉ là phần hiển thị, backend vẫn phải kiểm tra quyền.
+- Token đặt lại mật khẩu được xóa khỏi thanh địa chỉ ngay khi mở link và chỉ nằm trong bộ nhớ, nên tải lại trang thì phải mở lại link trong email.
 
 ## Lỗi thường gặp
 

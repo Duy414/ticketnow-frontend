@@ -1,7 +1,7 @@
 export const ROLE_LABELS = {
   CUSTOMER: 'Khách hàng',
   ORGANIZER: 'Ban tổ chức',
-  STAFF: 'Nhân viên',
+  STAFF: 'Nhân viên soát vé',
   ADMIN: 'Quản trị viên',
 }
 

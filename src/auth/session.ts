@@ -2,10 +2,20 @@ import { useSyncExternalStore } from 'react'
 import { ApiError, sendRequest, toApiError } from '../api/http'
 import { isRole, type Role } from './roles'
 
+/** Hồ sơ của người đang đăng nhập, lấy từ GET /api/account/me. */
+export type Profile = {
+  id: number
+  email: string
+  fullName: string
+  phone: string | null
+  role: Role
+}
+
 export type Session =
   | { status: 'loading' }
   | { status: 'guest' }
-  | { status: 'user'; role: Role }
+  /** profile là null khi chưa tải xong hoặc tải lỗi. */
+  | { status: 'user'; userId: number; role: Role; profile: Profile | null }
   /** Chưa biết đã đăng nhập hay chưa, vì lúc mở trang không gọi được backend. */
   | { status: 'error'; message: string }
 
@@ -46,20 +56,42 @@ function setSession(token: string | null, next: Session) {
 }
 
 function startSession({ accessToken: token }: TokenResponse) {
-  setSession(token, { status: 'user', role: readRole(token) })
+  const { userId, role } = readClaims(token)
+  const profile = session.status === 'user' && session.userId === userId ? session.profile : null
+  setSession(token, { status: 'user', userId, role, profile })
+  if (!profile) void loadProfile(token)
 }
 
-/** Vai trò trong JWT chỉ dùng để hiển thị. Backend mới là nơi kiểm tra quyền thật. */
-function readRole(token: string): Role {
+/** Tải họ tên cho menu. Lỗi thì bỏ qua: vẫn giữ đăng nhập, menu tạm hiện vai trò. */
+async function loadProfile(token: string) {
+  try {
+    setProfile(await sendRequest<Profile>('/api/account/me', {}, token))
+  } catch {
+    // Trang hồ sơ tự tải lại và báo lỗi.
+  }
+}
+
+/** Cập nhật hồ sơ đang hiện ở menu. Bỏ qua nếu trong lúc chờ đã đổi sang tài khoản khác. */
+export function setProfile(profile: Profile) {
+  if (session.status === 'user' && session.userId === profile.id) {
+    setSession(accessToken, { ...session, profile })
+  }
+}
+
+/** Nội dung JWT chỉ dùng để hiển thị. Backend mới là nơi kiểm tra quyền thật. */
+function readClaims(token: string): { userId: number; role: Role } {
+  let userId: unknown
   let role: unknown
   try {
     const payload = token.split('.')[1].replaceAll('-', '+').replaceAll('_', '/')
-    role = JSON.parse(atob(payload)).role
+    ;({ userId, role } = JSON.parse(atob(payload)))
   } catch {
-    // Để role trống, báo lỗi ở dưới.
+    // Để trống, báo lỗi ở dưới.
   }
-  if (!isRole(role)) throw new ApiError(0, 'Phiên đăng nhập không hợp lệ. Vui lòng thử lại sau.')
-  return role
+  if (typeof userId !== 'number' || !isRole(role)) {
+    throw new ApiError(0, 'Phiên đăng nhập không hợp lệ. Vui lòng thử lại sau.')
+  }
+  return { userId, role }
 }
 
 /**

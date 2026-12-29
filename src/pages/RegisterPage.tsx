@@ -1,37 +1,26 @@
-import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
-import { toApiError, type ApiError } from '../api/http'
 import { register, useSession } from '../auth/session'
 import { FormCard, FormError, SubmitButton, TextField } from '../components/form'
+import { useSubmit } from '../components/useSubmit'
+import type { LoginState } from './LoginPage'
 
 export function RegisterPage() {
   const session = useSession()
   const navigate = useNavigate()
   const from = (useLocation().state as { from?: string } | null)?.from
-  const [error, setError] = useState<ApiError | null>(null)
-  const [pending, setPending] = useState(false)
+  const { error, pending, handleSubmit } = useSubmit(async (data) => {
+    const email = String(data.get('email')).trim()
+    await register({
+      email,
+      password: String(data.get('password')),
+      fullName: String(data.get('fullName')),
+      phone: String(data.get('phone')).trim() || undefined,
+    })
+    const state: LoginState = { from, email, notice: 'Đăng ký thành công. Mời bạn đăng nhập.' }
+    navigate('/dang-nhap', { replace: true, state })
+  })
 
   if (session.status === 'user') return <Navigate to="/" replace />
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const data = new FormData(event.currentTarget)
-    const email = String(data.get('email')).trim()
-    setPending(true)
-    setError(null)
-    try {
-      await register({
-        email,
-        password: String(data.get('password')),
-        fullName: String(data.get('fullName')),
-        phone: String(data.get('phone')).trim() || undefined,
-      })
-      navigate('/dang-nhap', { replace: true, state: { from, registeredEmail: email } })
-    } catch (e) {
-      setError(toApiError(e))
-      setPending(false)
-    }
-  }
 
   return (
     <FormCard title="Đăng ký">

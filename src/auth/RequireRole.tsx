@@ -4,10 +4,10 @@ import type { Role } from './roles'
 import { useSession } from './session'
 
 /**
- * Chặn trang theo vai trò. Đặt làm route cha của các trang cần chặn:
+ * Chặn trang theo vai trò, không truyền roles thì chỉ cần đăng nhập. Đặt làm route cha của các trang cần chặn:
  * `<Route element={<RequireRole roles={['ADMIN']} />}>…</Route>`
  */
-export function RequireRole({ roles }: { roles: Role[] }) {
+export function RequireRole({ roles }: { roles?: Role[] }) {
   const session = useSession()
   const location = useLocation()
 
@@ -19,7 +19,7 @@ export function RequireRole({ roles }: { roles: Role[] }) {
     case 'guest':
       return <Navigate to="/dang-nhap" replace state={{ from: location.pathname + location.search }} />
     case 'user':
-      return roles.includes(session.role) ? <Outlet /> : <Forbidden />
+      return !roles || roles.includes(session.role) ? <Outlet /> : <Forbidden />
   }
 }
 

@@ -31,7 +31,7 @@ function Menu() {
   const session = useSession()
 
   if (session.status === 'loading') return null
-  if (session.status === 'user') return <UserMenu role={session.role} />
+  if (session.status === 'user') return <UserMenu role={session.role} fullName={session.profile?.fullName} />
   return (
     <nav aria-label="Menu chính" className="flex flex-wrap items-center gap-x-4">
       <MenuLink to="/dang-nhap">Đăng nhập</MenuLink>
@@ -40,7 +40,7 @@ function Menu() {
   )
 }
 
-function UserMenu({ role }: { role: Role }) {
+function UserMenu({ role, fullName }: { role: Role; fullName?: string }) {
   const navigate = useNavigate()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
@@ -65,7 +65,9 @@ function UserMenu({ role }: { role: Role }) {
           {label}
         </MenuLink>
       ))}
-      <span className="rounded-full bg-indigo-50 px-3 py-1 text-sm text-indigo-800">{ROLE_LABELS[role]}</span>
+      <MenuLink to="/ho-so" title="Hồ sơ">
+        {fullName ?? ROLE_LABELS[role]}
+      </MenuLink>
       <button
         type="button"
         onClick={handleLogout}
@@ -83,12 +85,13 @@ function UserMenu({ role }: { role: Role }) {
   )
 }
 
-function MenuLink({ to, children }: { to: string; children: string }) {
+function MenuLink({ to, title, children }: { to: string; title?: string; children: string }) {
   return (
     <NavLink
       to={to}
+      title={title}
       className={({ isActive }) =>
-        `py-2 font-medium hover:text-indigo-700 ${isActive ? 'text-indigo-700 underline underline-offset-4' : ''}`
+        `max-w-44 truncate py-2 font-medium hover:text-indigo-700 ${isActive ? 'text-indigo-700 underline underline-offset-4' : ''}`
       }
     >
       {children}
