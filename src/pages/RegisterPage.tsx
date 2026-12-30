@@ -1,4 +1,5 @@
 import { Link, Navigate, useLocation, useNavigate } from 'react-router'
+import { checkConfirmPassword } from '../api/account'
 import { register, useSession } from '../auth/session'
 import { FormCard, FormError, SubmitButton, TextField } from '../components/form'
 import { useSubmit } from '../components/useSubmit'
@@ -10,9 +11,11 @@ export function RegisterPage() {
   const from = (useLocation().state as { from?: string } | null)?.from
   const { error, pending, handleSubmit } = useSubmit(async (data) => {
     const email = String(data.get('email')).trim()
+    const password = String(data.get('password'))
+    checkConfirmPassword(password, data)
     await register({
       email,
-      password: String(data.get('password')),
+      password,
       fullName: String(data.get('fullName')),
       phone: String(data.get('phone')).trim() || undefined,
     })
@@ -48,6 +51,13 @@ export function RegisterPage() {
           type="password"
           autoComplete="new-password"
           error={error?.fieldErrors.password}
+        />
+        <TextField
+          name="confirmPassword"
+          label="Nhập lại mật khẩu"
+          type="password"
+          autoComplete="new-password"
+          error={error?.fieldErrors.confirmPassword}
         />
         <SubmitButton pending={pending}>Đăng ký</SubmitButton>
       </form>
